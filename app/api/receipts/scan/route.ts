@@ -6,8 +6,15 @@ import type { Json } from '@/types/database.types'
 
 export const dynamic = 'force-dynamic'
 
+/** Current Sonnet. claude-sonnet-4-20250514 is the retired May 2025 snapshot. */
+const RECEIPT_MODEL = 'claude-sonnet-5-5'
+
 function getAnthropic() {
   return new Anthropic()
+}
+
+function scanError(message: string, status: number) {
+  return NextResponse.json({ error: message }, { status })
 }
 
 const requestSchema = z.object({
@@ -17,6 +24,15 @@ const requestSchema = z.object({
 })
 
 export async function POST(request: NextRequest) {
+  try {
+    return await scanReceipt(request)
+  } catch (error) {
+    console.error('Receipt scan error:', error)
+    return scanError('Could not scan this receipt. Please try again.', 500)
+  }
+}
+
+async function scanReceipt(request: NextRequest) {
   // Verify authentication
   const supabase = await createClient()
   const {
@@ -24,7 +40,7 @@ export async function POST(request: NextRequest) {
   } = await supabase.auth.getUser()
 
   if (!user) {
-    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+    return scanError('Unauthorized', 401)
   }
 
   // Parse and validate request body
@@ -32,7 +48,7 @@ export async function POST(request: NextRequest) {
   try {
     body = await request.json()
   } catch {
-    return NextResponse.json({ error: 'Invalid JSON body' }, { status: 400 })
+    return scanError('Invalid JSON body', 400)
   }
 
   const parsed = requestSchema.safeParse(body)
@@ -45,12 +61,17 @@ export async function POST(request: NextRequest) {
 
   const { imageBase64, mediaType, propertyId } = parsed.data
 
-  // Call Claude — image is processed here and NEVER stored
+  // Call Claude — image is processed here and NEVER stored.
+  // Sonnet 5.5 rejects temperature/top_p and thinks adaptively, so the token
+  // budget has room for a short reasoning pass plus the JSON object.
   const anthropic = getAnthropic()
-  const response = await anthropic.messages.create({
-    model: 'claude-sonnet-4-20250514',
-    max_tokens: 1024,
-    messages: [
+  let response: Awaited<ReturnType<Anthropic['messages']['create']>>
+  try {
+    response = await anthropic.messages.create({
+      model: RECEIPT_MODEL,
+      max_tokens: 2048,
+      output_config: { effort: 'low' },
+      messages: [
       {
         role: 'user',
         content: [
@@ -77,11 +98,19 @@ export async function POST(request: NextRequest) {
         ],
       },
     ],
-  })
+    })
+  } catch (error) {
+    console.error('Receipt scan AI error:', error)
+    return scanError('Could not read this receipt. Please try again.', 502)
+  }
+
+  if (!('content' in response)) {
+    return scanError('No response from AI', 502)
+  }
 
   const textContent = response.content.find((c) => c.type === 'text')
   if (!textContent || textContent.type !== 'text') {
-    return NextResponse.json({ error: 'No response from AI' }, { status: 500 })
+    return scanError('No response from AI', 502)
   }
 
   let extracted: {
@@ -94,9 +123,10 @@ export async function POST(request: NextRequest) {
   }
 
   try {
-    extracted = JSON.parse(textContent.text)
+    const jsonText = textContent.text.trim().replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/, '')
+    extracted = JSON.parse(jsonText)
   } catch {
-    return NextResponse.json({ error: 'Failed to parse AI response' }, { status: 500 })
+    return scanError('Failed to parse AI response', 502)
   }
 
   // Get landlord ID
@@ -107,7 +137,7 @@ export async function POST(request: NextRequest) {
     .maybeSingle()
 
   if (!landlord) {
-    return NextResponse.json({ error: 'Landlord profile not found' }, { status: 404 })
+    return scanError('Landlord profile not found', 404)
   }
 
   // Save extracted data to receipts table (image is NOT stored — only extracted data)
@@ -129,7 +159,7 @@ export async function POST(request: NextRequest) {
     .single()
 
   if (insertError) {
-    return NextResponse.json({ error: 'Failed to save receipt data' }, { status: 500 })
+    return scanError('Failed to save receipt data', 500)
   }
 
   return NextResponse.json({

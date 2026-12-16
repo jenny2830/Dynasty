@@ -41,6 +41,9 @@ export default async function SignupPage({
           auth_user_id: authData.user.id,
           full_name: fullName,
           email,
+          // Explicit so a missed default cannot recreate the old starter grant.
+          plan: 'free',
+          grandfathered: false,
         })
 
       if (profileError) {

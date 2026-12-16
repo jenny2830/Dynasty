@@ -8,7 +8,7 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { createClient } from '@/lib/supabase/client'
-import { useAppTheme, type TextThickness } from '@/lib/theme-context'
+import { FONT_WEIGHT_MAP, useAppTheme, type TextThickness } from '@/lib/theme-context'
 import { type ThemeId, THEMES, THEME_META } from '@/lib/themes'
 
 type TextSize = 'sm' | 'md' | 'lg'
@@ -266,11 +266,9 @@ export function SettingsPanel({ isMember = false, currentPlan = 'free', hasSubsc
             <div style={{ display: 'flex', gap: '12px', flexWrap: 'wrap' }}>
               {(['light', 'regular', 'bold'] as const).map((weight: TextThickness) => {
                 const isSelected = mounted && weight === textThickness
-                const previewWeights = {
-                  light:   { label: 200, sample: 200 },
-                  regular: { label: 400, sample: 500 },
-                  bold:    { label: 600, sample: 800 },
-                } as const
+                const scale = FONT_WEIGHT_MAP[weight]
+                const previewLabel =
+                  weight === 'light' ? 'Light text' : weight === 'regular' ? 'Regular text' : 'Bold text'
 
                 return (
                   <button
@@ -300,7 +298,7 @@ export function SettingsPanel({ isMember = false, currentPlan = 'free', hasSubsc
 
                     <p style={{
                       fontFamily: "'Cormorant Garamond', serif",
-                      fontWeight: previewWeights[weight].sample,
+                      fontWeight: Math.min(scale.bold, 700),
                       fontSize: '28px',
                       color: theme.textPrimary,
                       margin: '0 0 4px 0',
@@ -311,18 +309,30 @@ export function SettingsPanel({ isMember = false, currentPlan = 'free', hasSubsc
 
                     <p style={{
                       fontFamily: "'Jost', sans-serif",
-                      fontWeight: previewWeights[weight].label,
-                      fontSize: '15px',
+                      fontWeight: scale.semibold,
+                      fontSize: weight === 'bold' ? '18px' : weight === 'regular' ? '16px' : '14px',
                       color: theme.textSecondary,
-                      margin: '0 0 8px 0',
-                      letterSpacing: '0.02em',
+                      margin: '0 0 4px 0',
+                      letterSpacing: weight === 'light' ? '0.06em' : '0.01em',
                     }}>
-                      $12,450.00 monthly
+                      $12,450
                     </p>
 
                     <p style={{
                       fontFamily: "'Jost', sans-serif",
-                      fontWeight: previewWeights[weight].label === 200 ? 300 : previewWeights[weight].label,
+                      fontWeight: scale.body,
+                      fontSize: '13px',
+                      letterSpacing: '0.08em',
+                      textTransform: 'uppercase',
+                      color: theme.textMuted,
+                      margin: '0 0 8px 0',
+                    }}>
+                      {previewLabel}
+                    </p>
+
+                    <p style={{
+                      fontFamily: "'Jost', sans-serif",
+                      fontWeight: scale.medium,
                       fontSize: '14px',
                       letterSpacing: '0.14em',
                       textTransform: 'uppercase',

@@ -4,7 +4,7 @@ import { createClient } from '@/lib/supabase/server'
 import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
 import { z } from 'zod'
-import { hasActiveMembership } from '@/lib/plans'
+import { hasActiveMembership, MEMBERSHIP_COLUMNS } from '@/lib/plans'
 import { getCurrencyForCountry } from '@/lib/geo'
 
 const propertySchema = z.object({
@@ -41,7 +41,7 @@ async function getLandlordId() {
 
   const { data: landlord } = await supabase
     .from('landlords')
-    .select('id, plan, stripe_subscription_id')
+    .select(`id, ${MEMBERSHIP_COLUMNS}`)
     .eq('auth_user_id', user.id)
     .maybeSingle()
 

@@ -2,7 +2,7 @@ import { createClient } from '@/lib/supabase/server'
 import { ROICalculator } from './ROICalculator'
 import { PageHeader } from '@/components/ui/page-header'
 import { FeatureGate } from '@/components/FeatureGate'
-import { hasActiveMembership } from '@/lib/plans'
+import { hasActiveMembership, MEMBERSHIP_COLUMNS } from '@/lib/plans'
 
 export const metadata = { title: 'ROI Calculator' }
 
@@ -13,7 +13,7 @@ export default async function ROIPage() {
 
   const { data: landlord } = await supabase
     .from('landlords')
-    .select('id, plan, stripe_subscription_id')
+    .select(`id, ${MEMBERSHIP_COLUMNS}`)
     .eq('auth_user_id', user.id)
     .maybeSingle()
 

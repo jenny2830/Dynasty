@@ -56,20 +56,25 @@ export function getSessionsRemaining(sessionsUsed: number): number {
 // until a future migration widens the enum.
 export type PlanId = 'free' | 'starter' | 'landlord' | 'portfolio'
 
+/** Columns required by hasActiveMembership(). Select these together. */
+export const MEMBERSHIP_COLUMNS = 'plan, stripe_subscription_id, grandfathered'
+
 // ── Single access check ───────────────────────────────────────────────────────
 /**
  * Returns true when the landlord has an active Dynasty Membership.
- * Works for both new subscribers and legacy tier subscribers.
  *
- * Logic (in priority order):
- *  1. Any live `stripe_subscription_id` → member (covers all new & legacy prices)
- *  2. `plan` column set to a paid tier → member (manual / legacy back-fill)
+ * `starter` does not grant access. It was the old column default, so every
+ * account looked paid. Pre-existing accounts are marked `grandfathered`
+ * instead. New signups are `free` until they subscribe.
  */
 export function hasActiveMembership(landlord: {
   stripe_subscription_id?: string | null
+  grandfathered?: boolean | null
   plan?: string | null
 }): boolean {
   if (landlord.stripe_subscription_id) return true
-  if (landlord.plan && landlord.plan !== 'free') return true
+  if (landlord.grandfathered) return true
+  // Paid values written by the Stripe webhook or an admin. Not `starter`.
+  if (landlord.plan === 'landlord' || landlord.plan === 'portfolio') return true
   return false
 }

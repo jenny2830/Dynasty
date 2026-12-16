@@ -3,7 +3,7 @@
 import { useState, useTransition, useEffect, useRef } from 'react'
 import { Bell, CheckCircle2, MoreHorizontal, Power, Trash2, Edit, Clock, AlertTriangle, RotateCcw } from 'lucide-react'
 import Link from 'next/link'
-import { formatCurrency, formatDate } from '@/lib/utils'
+import { formatCurrency, formatDate, parseDateOnly } from '@/lib/utils'
 import { isRecurringPaymentPaidThisMonth, isRecurringPaymentPending } from '@/lib/recurring-utils'
 import { markAsPaid, markAsUnpaid, toggleRecurringActive, deleteRecurringPayment } from '@/app/actions/recurring'
 
@@ -35,7 +35,7 @@ type ReminderStatus = 'paid' | 'overdue' | 'due-today' | 'upcoming' | 'scheduled
 function getReminderStatus(payment: RecurringPayment): ReminderStatus {
   const today = new Date()
   today.setHours(0, 0, 0, 0)
-  const due = new Date(payment.next_due_date)
+  const due = parseDateOnly(payment.next_due_date)
   due.setHours(0, 0, 0, 0)
 
   if (isRecurringPaymentPaidThisMonth(payment.last_paid_date)) {

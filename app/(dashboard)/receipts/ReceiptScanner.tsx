@@ -16,7 +16,7 @@ import {
   SelectValue,
 } from '@/components/ui/select'
 import { EXPENSE_ONLY_CATEGORIES } from '@/lib/constants'
-import { formatCurrency, formatDate } from '@/lib/utils'
+import { formatCurrency, formatDate, localDateISO } from '@/lib/utils'
 import { confirmReceipt, rejectReceipt } from '@/app/actions/receipts'
 import { useRouter } from 'next/navigation'
 import { useAppTheme } from '@/lib/theme-context'
@@ -98,9 +98,21 @@ export function ReceiptScanner({ properties, recentReceipts }: ReceiptScannerPro
         }),
       })
 
-      const json = await res.json()
-      if (!res.ok || !json.success) {
-        throw new Error(json.error ?? 'Scan failed')
+      const raw = await res.text()
+      let json: { success?: boolean; error?: string; data?: ExtractedData; receiptId?: string } = {}
+      if (raw) {
+        try {
+          json = JSON.parse(raw)
+        } catch {
+          throw new Error(
+            res.ok
+              ? 'The scanner returned an unreadable response.'
+              : `Scan failed (${res.status}). Please try again.`
+          )
+        }
+      }
+      if (!res.ok || !json.success || !json.data || !json.receiptId) {
+        throw new Error(json.error ?? `Scan failed (${res.status}). Please try again.`)
       }
 
       setEditData(json.data)
@@ -169,7 +181,7 @@ export function ReceiptScanner({ properties, recentReceipts }: ReceiptScannerPro
     })
   }
 
-  const today = new Date().toISOString().split('T')[0]
+  const today = localDateISO()
 
   return (
     <div className="grid grid-cols-1 gap-8 lg:grid-cols-5">

@@ -1,11 +1,11 @@
 import { NextResponse } from 'next/server'
-import Stripe from 'stripe'
 import { createClient } from '@/lib/supabase/server'
-
-const stripe = new Stripe(process.env.STRIPE_SECRET_KEY!)
+import { createAdminClient } from '@/lib/supabase/admin'
+import { getStripeClient } from '@/lib/stripe/client'
 
 export async function POST(request: Request) {
   try {
+    const stripe = getStripeClient()
     const body = await request.json()
     const { billing } = body as { billing?: string }
 
@@ -52,7 +52,8 @@ export async function POST(request: Request) {
       })
       customerId = customer.id
 
-      await supabase
+      // stripe_customer_id is not writable by the signed-in user.
+      await createAdminClient()
         .from('landlords')
         .update({ stripe_customer_id: customerId })
         .eq('id', landlord.id)

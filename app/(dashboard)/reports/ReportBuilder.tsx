@@ -22,7 +22,7 @@ import {
 } from '@/components/ui/select'
 import { Badge } from '@/components/ui/badge'
 import { Section, SectionHeader } from '@/components/ui/section'
-import { formatCurrency, formatDate } from '@/lib/utils'
+import { formatCurrency, formatDate, parseDateOnly } from '@/lib/utils'
 import { PUBLIC_BRAND_DOMAIN } from '@/lib/constants'
 import { createClient } from '@/lib/supabase/client'
 import { format, startOfMonth, endOfMonth, startOfQuarter, endOfQuarter, startOfYear, endOfYear, subMonths } from 'date-fns'
@@ -273,7 +273,7 @@ export function ReportBuilder({ properties }: ReportBuilderProps) {
         startY: yPos,
         head: [['Date', 'Description', 'Property', 'Category', 'Type', 'Amount']],
         body: transactions.map((t) => [
-          new Date(t.transaction_date).toLocaleDateString('en-CA'),
+          parseDateOnly(t.transaction_date).toLocaleDateString('en-CA'),
           t.description ?? '—',
           (t.properties as { name: string } | null)?.name ?? '—',
           t.category ?? '—',
@@ -554,7 +554,7 @@ export function ReportBuilder({ properties }: ReportBuilderProps) {
                             return (
                               <tr key={month} className="transition-colors" style={{ borderBottom: `1px solid ${theme.tableRowBorder}` }}>
                                 <td className="px-6 py-3.5 font-sans text-[13px]" style={{ color: theme.textPrimary }}>
-                                  {format(new Date(month + '-01'), 'MMMM yyyy')}
+                                  {format(parseDateOnly(month + '-01'), 'MMMM yyyy')}
                                 </td>
                                 <td className="px-6 py-3.5 font-mono text-[13px] font-medium" style={{ color: theme.accent }}>
                                   {formatCurrency(data.income)}

@@ -1,10 +1,9 @@
 import { NextResponse } from 'next/server'
 import Stripe from 'stripe'
 import { createAdminClient } from '@/lib/supabase/admin'
+import { getStripeClient } from '@/lib/stripe/client'
 
 export const dynamic = 'force-dynamic'
-
-const stripe = new Stripe(process.env.STRIPE_SECRET_KEY!)
 
 // Legacy price IDs — subscriptions on these prices are still valid memberships.
 // We never gate access by which price was used; any active subscription = full access.
@@ -18,6 +17,7 @@ const LEGACY_PRICE_IDS = new Set(
 void LEGACY_PRICE_IDS // referenced only for documentation; not used in logic below
 
 export async function POST(request: Request) {
+  const stripe = getStripeClient()
   const body = await request.text()
   const signature = request.headers.get('stripe-signature')!
 
@@ -43,14 +43,18 @@ export async function POST(request: Request) {
       const subscriptionId = session.subscription as string
 
       if (landlordId) {
-        // Set plan = 'landlord' (DB-compatible full-access value)
-        // and store subscription + customer IDs so hasActiveMembership() works.
+        const billing = session.metadata?.billing
+        const billingInterval =
+          billing === 'yearly' ? 'year' : billing === 'monthly' ? 'month' : null
+        // plan = 'landlord' is the paid value. Access also follows the subscription id.
+        // grandfathered is left untouched so pre-existing accounts keep access if they cancel later.
         await supabase
           .from('landlords')
           .update({
             plan: 'landlord',
             stripe_subscription_id: subscriptionId,
             stripe_customer_id: session.customer as string,
+            ...(billingInterval ? { billing_interval: billingInterval } : {}),
           })
           .eq('id', landlordId)
       }
@@ -64,16 +68,21 @@ export async function POST(request: Request) {
         subscription.status === 'active' || subscription.status === 'trialing'
 
       if (isActive) {
-        // Keep subscription reference up-to-date
+        const interval = subscription.items?.data?.[0]?.price?.recurring?.interval
+        const billingInterval = interval === 'year' || interval === 'month' ? interval : null
         await supabase
           .from('landlords')
-          .update({ stripe_subscription_id: subscription.id })
+          .update({
+            stripe_subscription_id: subscription.id,
+            ...(billingInterval ? { billing_interval: billingInterval } : {}),
+          })
           .eq('stripe_customer_id', customerId)
       } else {
-        // Past-due / canceled / unpaid / paused → revoke membership
+        // Past-due / canceled / unpaid / paused → revoke the paid membership.
+        // grandfathered stays set, so accounts that pre-date the free plan keep access.
         await supabase
           .from('landlords')
-          .update({ plan: 'free', stripe_subscription_id: null })
+          .update({ plan: 'free', stripe_subscription_id: null, billing_interval: null })
           .eq('stripe_customer_id', customerId)
       }
       break
@@ -85,7 +94,7 @@ export async function POST(request: Request) {
 
       await supabase
         .from('landlords')
-        .update({ plan: 'free', stripe_subscription_id: null })
+        .update({ plan: 'free', stripe_subscription_id: null, billing_interval: null })
         .eq('stripe_customer_id', customerId)
       break
     }
