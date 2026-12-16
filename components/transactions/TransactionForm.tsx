@@ -17,6 +17,7 @@ import {
   SelectValue,
 } from '@/components/ui/select'
 import { EXPENSE_ONLY_CATEGORIES, INCOME_CATEGORIES } from '@/lib/constants'
+import { localDateISO } from '@/lib/utils'
 import type { Transaction } from '@/types/database.types'
 import { createClient } from '@/lib/supabase/client'
 
@@ -102,7 +103,7 @@ export function TransactionForm({
 
   const categories = txType === 'income' ? INCOME_CATEGORIES : EXPENSE_ONLY_CATEGORIES
 
-  const today = new Date().toISOString().split('T')[0]
+  const today = localDateISO()
 
   return (
     <form action={formAction} className="space-y-7">

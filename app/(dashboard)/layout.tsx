@@ -6,7 +6,7 @@ import { PreferencesInit } from '@/components/dashboard/PreferencesInit'
 import { DashboardClientWrapper } from '@/components/dashboard/DashboardClientWrapper'
 import { DashboardThemeShell } from '@/components/dashboard/DashboardThemeShell'
 import { toThemeId, THEMES } from '@/lib/themes'
-import { FREE_TRIAL_MAX_SESSIONS, hasActiveMembership } from '@/lib/plans'
+import { FREE_TRIAL_MAX_SESSIONS, hasActiveMembership, MEMBERSHIP_COLUMNS } from '@/lib/plans'
 
 export default async function DashboardLayout({
   children,
@@ -22,7 +22,7 @@ export default async function DashboardLayout({
 
   const { data: landlord } = await supabase
     .from('landlords')
-    .select('id, theme_preference, plan, sessions_used, free_trial_expired, is_blocked, stripe_subscription_id')
+    .select(`id, theme_preference, sessions_used, free_trial_expired, is_blocked, ${MEMBERSHIP_COLUMNS}`)
     .eq('auth_user_id', user.id)
     .maybeSingle()
 

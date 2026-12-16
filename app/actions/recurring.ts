@@ -5,6 +5,7 @@ import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
 import { z } from 'zod'
 import { addWeeks, addMonths, addQuarters, addYears, format } from 'date-fns'
+import { parseDateOnly } from '@/lib/utils'
 
 const recurringSchema = z.object({
   property_id: z.string().uuid('Property is required'),
@@ -41,7 +42,7 @@ async function getLandlordId() {
 }
 
 function advanceDate(current: string, frequency: string): string {
-  const date = new Date(current)
+  const date = parseDateOnly(current)
   let next: Date
   switch (frequency) {
     case 'weekly':

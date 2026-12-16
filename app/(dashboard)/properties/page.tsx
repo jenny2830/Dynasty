@@ -9,11 +9,26 @@ import { formatPropertyCurrency } from '@/lib/utils'
 import Link from 'next/link'
 import { Building2, MapPin, RefreshCw } from 'lucide-react'
 
+interface PropertyListItem {
+  id: string
+  name: string
+  type: string
+  status: string
+  address: string | null
+  city: string | null
+  province: string | null
+  current_value: number | null
+  purchase_price: number | null
+  monthly_mortgage: number | null
+  num_units: number | null
+  currency: string | null
+}
+
 export default function PropertiesPage() {
   const { theme } = useAppTheme()
   const styles = useThemeStyles()
   const router = useRouter()
-  const [properties, setProperties] = useState<any[]>([])
+  const [properties, setProperties] = useState<PropertyListItem[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [retryCount, setRetryCount] = useState(0)
@@ -258,7 +273,7 @@ export default function PropertiesPage() {
                       {property.purchase_price ? formatPropertyCurrency(property.purchase_price, property.currency ?? 'CAD') : '—'}
                     </p>
                   </div>
-                  {property.monthly_mortgage > 0 && (
+                  {(property.monthly_mortgage ?? 0) > 0 && (
                     <div>
                       <p style={{ ...styles.cardLabel, fontSize: '9px', marginBottom: '4px' }}>Mortgage/mo</p>
                       <p style={{ ...styles.financial, color: theme.valueNegative, fontSize: '15px' }}>

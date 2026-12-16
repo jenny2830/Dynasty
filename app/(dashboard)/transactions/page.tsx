@@ -4,7 +4,7 @@ import { createClient } from '@/lib/supabase/server'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { PageHeader } from '@/components/ui/page-header'
-import { formatCurrency, formatDate } from '@/lib/utils'
+import { formatCurrency, formatDate, parseDateOnly } from '@/lib/utils'
 import { TransactionFilters } from '@/components/transactions/TransactionFilters'
 import {
   startOfMonth, endOfMonth,
@@ -55,7 +55,7 @@ function getPeriodDates(period: string | null): { start: string; end: string } |
 
 function groupTransactions(txList: TxRow[], groupBy: string): Group[] {
   const byDate = (a: TxRow, b: TxRow) =>
-    new Date(b.transaction_date).getTime() - new Date(a.transaction_date).getTime()
+    parseDateOnly(b.transaction_date).getTime() - parseDateOnly(a.transaction_date).getTime()
 
   const buildGroup = (key: string, txs: TxRow[]): Group => ({
     key,

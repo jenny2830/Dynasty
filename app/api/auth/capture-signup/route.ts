@@ -15,7 +15,21 @@ const DISPOSABLE_DOMAINS = new Set([
 
 export async function POST(request: Request) {
   try {
-    const { email, fingerprint } = await request.json()
+    let body: { email?: unknown; fingerprint?: unknown }
+    try {
+      body = await request.json()
+    } catch {
+      return NextResponse.json({ error: 'Invalid JSON body' }, { status: 400 })
+    }
+    const email = body?.email
+    const fingerprint = body?.fingerprint
+    if (typeof email !== 'string' || !email.includes('@') || email.length > 320) {
+      return NextResponse.json({ error: 'A valid email is required.' }, { status: 400 })
+    }
+    const deviceFingerprint =
+      typeof fingerprint === 'string' && fingerprint.length > 0 && fingerprint.length <= 512
+        ? fingerprint
+        : null
     const headersList = await headers()
     const ip =
       headersList.get('x-forwarded-for')?.split(',')[0]?.trim() ??
@@ -25,7 +39,7 @@ export async function POST(request: Request) {
     const supabase = createAdminClient()
 
     // Block disposable email domains
-    const emailDomain = (email as string).split('@')[1]?.toLowerCase()
+    const emailDomain = email.split('@')[1]?.toLowerCase()
     if (emailDomain && DISPOSABLE_DOMAINS.has(emailDomain)) {
       return NextResponse.json(
         { error: 'Please use a permanent email address.' },
@@ -49,11 +63,11 @@ export async function POST(request: Request) {
     }
 
     // Block fingerprint abuse
-    if (fingerprint) {
+    if (deviceFingerprint) {
       const { count: fpCount } = await supabase
         .from('signup_audit')
         .select('*', { count: 'exact', head: true })
-        .eq('fingerprint', fingerprint)
+        .eq('fingerprint', deviceFingerprint)
 
       if ((fpCount ?? 0) >= MAX_SIGNUPS_PER_FINGERPRINT) {
         return NextResponse.json(
@@ -67,14 +81,14 @@ export async function POST(request: Request) {
     await supabase.from('signup_audit').insert({
       email,
       ip_address: ip,
-      fingerprint: fingerprint ?? null,
+      fingerprint: deviceFingerprint,
       user_agent: headersList.get('user-agent'),
     })
 
     // Stamp landlord with IP + fingerprint
     await supabase
       .from('landlords')
-      .update({ signup_ip: ip, signup_fingerprint: fingerprint ?? null })
+      .update({ signup_ip: ip, signup_fingerprint: deviceFingerprint })
       .eq('email', email)
 
     return NextResponse.json({ success: true })

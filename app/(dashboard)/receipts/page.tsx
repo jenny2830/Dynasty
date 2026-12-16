@@ -2,7 +2,7 @@ import { createClient } from '@/lib/supabase/server'
 import { ReceiptScanner } from './ReceiptScanner'
 import { PageHeader } from '@/components/ui/page-header'
 import { FeatureGate } from '@/components/FeatureGate'
-import { hasActiveMembership } from '@/lib/plans'
+import { hasActiveMembership, MEMBERSHIP_COLUMNS } from '@/lib/plans'
 
 export const metadata = { title: 'Receipt Scanner' }
 
@@ -13,7 +13,7 @@ export default async function ReceiptsPage() {
 
   const { data: landlord } = await supabase
     .from('landlords')
-    .select('id, plan, stripe_subscription_id')
+    .select(`id, ${MEMBERSHIP_COLUMNS}`)
     .eq('auth_user_id', user.id)
     .maybeSingle()
 

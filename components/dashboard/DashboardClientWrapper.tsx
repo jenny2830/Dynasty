@@ -2,9 +2,8 @@
 
 import { useEffect, useRef } from 'react'
 import { useRouter } from 'next/navigation'
-import { createClient } from '@/lib/supabase/client'
 import { TrialBanner } from '@/components/TrialBanner'
-import { FREE_TRIAL_MAX_SESSIONS } from '@/lib/plans'
+import { localDateISO } from '@/lib/utils'
 
 interface DashboardClientWrapperProps {
   landlordId: string
@@ -25,29 +24,28 @@ export function DashboardClientWrapper({
   const tracked = useRef(false)
 
   useEffect(() => {
-    if (tracked.current) return
+    if (tracked.current || !landlordId) return
     // Members and users whose trial has already expired don't consume trial sessions
     if (isMember || trialExpired) return
 
-    const today = new Date().toISOString().split('T')[0]
-    const sessionKey = `dynasty_session_${today}`
+    const sessionKey = `dynasty_session_${localDateISO()}`
 
     if (sessionStorage.getItem(sessionKey)) return
     sessionStorage.setItem(sessionKey, 'counted')
     tracked.current = true
 
-    const newCount = sessionsUsed + 1
-    const isExpired = newCount >= FREE_TRIAL_MAX_SESSIONS
-
-    const supabase = createClient()
-    supabase
-      .from('landlords')
-      .update({ sessions_used: newCount, free_trial_expired: isExpired })
-      .eq('id', landlordId)
-      .then(() => {
-        if (isExpired) router.refresh()
+    // The counter columns are not writable by the signed-in user. The route
+    // increments them with the service role and ignores any client-supplied count.
+    fetch('/api/trial/session', { method: 'POST' })
+      .then(async (res) => {
+        if (!res.ok) return
+        const json = (await res.json().catch(() => null)) as { freeTrialExpired?: boolean } | null
+        if (json?.freeTrialExpired) router.refresh()
       })
-  }, [landlordId, isMember, sessionsUsed, trialExpired, router])
+      .catch(() => {
+        // Best-effort. A failed count must not break the dashboard.
+      })
+  }, [landlordId, isMember, trialExpired, router])
 
   return (
     <>

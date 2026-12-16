@@ -1,7 +1,7 @@
 import { createClient } from '@/lib/supabase/server'
 import { PageHeader } from '@/components/ui/page-header'
 import { UpgradeClient } from './UpgradeClient'
-import { hasActiveMembership } from '@/lib/plans'
+import { hasActiveMembership, MEMBERSHIP_COLUMNS } from '@/lib/plans'
 
 export const metadata = { title: 'Membership' }
 
@@ -23,7 +23,7 @@ export default async function UpgradePage({
   if (user) {
     const { data: landlord } = await supabase
       .from('landlords')
-      .select('plan, sessions_used, stripe_subscription_id, free_trial_expired')
+      .select(`sessions_used, free_trial_expired, ${MEMBERSHIP_COLUMNS}`)
       .eq('auth_user_id', user.id)
       .maybeSingle()
 

@@ -33,6 +33,9 @@ export type Database = {
           signup_ip: string | null
           signup_fingerprint: string | null
           is_blocked: boolean
+          text_thickness: 'light' | 'regular' | 'bold' | null
+          billing_interval: 'month' | 'year' | null
+          grandfathered: boolean
           display_currency?: string  // alias — actual column is `currency`
         }
         Insert: {
@@ -58,6 +61,9 @@ export type Database = {
           signup_ip?: string | null
           signup_fingerprint?: string | null
           is_blocked?: boolean
+          text_thickness?: 'light' | 'regular' | 'bold' | null
+          billing_interval?: 'month' | 'year' | null
+          grandfathered?: boolean
           display_currency?: string
         }
         Update: {
@@ -83,6 +89,9 @@ export type Database = {
           signup_ip?: string | null
           signup_fingerprint?: string | null
           is_blocked?: boolean
+          text_thickness?: 'light' | 'regular' | 'bold' | null
+          billing_interval?: 'month' | 'year' | null
+          grandfathered?: boolean
           display_currency?: string
         }
         Relationships: []

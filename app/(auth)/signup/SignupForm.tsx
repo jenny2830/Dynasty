@@ -67,9 +67,9 @@ export function SignupForm({ action, error }: SignupFormProps) {
 
       <p style={{ marginTop: '24px', textAlign: 'center', fontFamily: "'Jost', sans-serif", fontSize: '10px', fontWeight: 300, lineHeight: 1.6, letterSpacing: '0.04em', color: '#6B6B65' }}>
         By signing up you agree to our{' '}
-        <a href="/terms" style={{ color: 'rgba(201,168,76,0.8)', textDecoration: 'none' }}>Terms</a>
+        <a href="https://dynastypwp.com/terms-of-use/" target="_blank" rel="noopener noreferrer" style={{ color: 'rgba(201,168,76,0.8)', textDecoration: 'none' }}>Terms</a>
         {' '}and{' '}
-        <a href="/privacy" style={{ color: 'rgba(201,168,76,0.8)', textDecoration: 'none' }}>Privacy Policy</a>
+        <a href="https://dynastypwp.com/privacy-policy/" target="_blank" rel="noopener noreferrer" style={{ color: 'rgba(201,168,76,0.8)', textDecoration: 'none' }}>Privacy Policy</a>
       </p>
     </>
   )

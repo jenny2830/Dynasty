@@ -1,7 +1,7 @@
 import { createClient } from '@/lib/supabase/server'
 import { PageHeader } from '@/components/ui/page-header'
 import { SettingsPanel } from '@/components/settings/SettingsPanel'
-import { hasActiveMembership } from '@/lib/plans'
+import { hasActiveMembership, MEMBERSHIP_COLUMNS } from '@/lib/plans'
 
 export const metadata = { title: 'Settings' }
 
@@ -16,7 +16,7 @@ export default async function SettingsPage() {
   if (user) {
     const { data: landlord } = await supabase
       .from('landlords')
-      .select('plan, stripe_subscription_id')
+      .select(MEMBERSHIP_COLUMNS)
       .eq('auth_user_id', user.id)
       .maybeSingle()
 

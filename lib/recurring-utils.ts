@@ -1,3 +1,5 @@
+import { parseDateOnly } from '@/lib/utils'
+
 type RecurringPaymentLike = {
   next_due_date: string
   last_paid_date?: string | null
@@ -16,13 +18,13 @@ export function isRecurringPaymentPending(
   const cutoff = new Date(today)
   cutoff.setDate(cutoff.getDate() + withinDays)
 
-  const due = new Date(payment.next_due_date)
+  const due = parseDateOnly(payment.next_due_date)
   due.setHours(0, 0, 0, 0)
   if (due > cutoff) return false
 
   if (!payment.last_paid_date) return true
 
-  const lastPaid = new Date(payment.last_paid_date)
+  const lastPaid = parseDateOnly(payment.last_paid_date)
   return !(
     lastPaid.getMonth() === due.getMonth() &&
     lastPaid.getFullYear() === due.getFullYear()
@@ -35,7 +37,7 @@ export function isRecurringPaymentPaidThisMonth(
 ): boolean {
   if (!lastPaidDate) return false
 
-  const lastPaid = new Date(lastPaidDate)
+  const lastPaid = parseDateOnly(lastPaidDate)
   lastPaid.setHours(0, 0, 0, 0)
   const today = new Date()
   today.setHours(0, 0, 0, 0)

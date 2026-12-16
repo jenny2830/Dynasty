@@ -5,7 +5,7 @@ import { createClient } from '@/lib/supabase/client'
 
 export type TextThickness = 'light' | 'regular' | 'bold'
 
-const FONT_WEIGHT_MAP: Record<TextThickness, {
+export const FONT_WEIGHT_MAP: Record<TextThickness, {
   thin: number; body: number; medium: number; semibold: number; bold: number
 }> = {
   light:   { thin: 300, body: 400, medium: 400, semibold: 500, bold: 600 },
@@ -103,18 +103,18 @@ export function AppThemeProvider({ children, initialThemeId }: AppThemeProviderP
         const { data: { user } } = await supabase.auth.getUser()
         if (!user) return
 
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        const { data } = await (supabase
+        const { data } = await supabase
           .from('landlords')
           .select('theme_preference, text_thickness')
           .eq('auth_user_id', user.id)
-          .maybeSingle() as any) as { data: { theme_preference?: string; text_thickness?: string } | null }
+          .maybeSingle()
 
-        if (data?.theme_preference && THEMES[data.theme_preference as ThemeId]) {
+        if (data?.theme_preference && data.theme_preference in THEMES) {
+          const savedTheme = data.theme_preference as ThemeId
           const localTheme = localStorage.getItem('dynasty-theme')
-          if (data.theme_preference !== localTheme) {
-            setThemeIdState(data.theme_preference as ThemeId)
-            localStorage.setItem('dynasty-theme', data.theme_preference)
+          if (savedTheme !== localTheme) {
+            setThemeIdState(savedTheme)
+            localStorage.setItem('dynasty-theme', savedTheme)
           }
         }
 
@@ -159,8 +159,8 @@ export function AppThemeProvider({ children, initialThemeId }: AppThemeProviderP
     }
     const { data: { user } } = await supabase.auth.getUser()
     if (user) {
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      await (supabase.from('landlords') as any)
+      await supabase
+        .from('landlords')
         .update({ text_thickness: t })
         .eq('auth_user_id', user.id)
     }

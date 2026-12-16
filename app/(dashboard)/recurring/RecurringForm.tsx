@@ -13,6 +13,7 @@ import { Label } from '@/components/ui/label'
 import { NumberInput } from '@/components/ui/NumberInput'
 import { Textarea } from '@/components/ui/textarea'
 import { Checkbox } from '@/components/ui/checkbox'
+import { localDateISO } from '@/lib/utils'
 import {
   Select,
   SelectContent,
@@ -51,7 +52,7 @@ export function RecurringForm({ mode, payment, properties }: RecurringFormProps)
 
   const [state, formAction] = useActionState<RecurringFormState, FormData>(action, null)
 
-  const today = new Date().toISOString().split('T')[0]
+  const today = localDateISO()
 
   return (
     <form action={formAction} className="space-y-7">

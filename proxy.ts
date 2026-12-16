@@ -1,7 +1,23 @@
 import { createServerClient } from '@supabase/ssr'
 import { NextResponse, type NextRequest } from 'next/server'
 
+function isAnonymousApi(pathname: string) {
+  return (
+    pathname === '/api/health' ||
+    pathname === '/api/auth/capture-signup' ||
+    pathname.startsWith('/api/webhooks')
+  )
+}
+
 export async function proxy(request: NextRequest) {
+  const { pathname } = request.nextUrl
+
+  // Health, signup capture, and webhooks must answer without a session.
+  // Health in particular must not depend on Supabase being reachable.
+  if (pathname === '/api/health' || pathname === '/robots.txt') {
+    return NextResponse.next()
+  }
+
   let supabaseResponse = NextResponse.next({ request })
 
   const supabase = createServerClient(
@@ -30,7 +46,6 @@ export async function proxy(request: NextRequest) {
     data: { user },
   } = await supabase.auth.getUser()
 
-  const { pathname } = request.nextUrl
   const isStaticAsset = /\.[a-zA-Z0-9]+$/.test(pathname)
 
   const isAuthPage = pathname === '/login' || pathname === '/signup'
@@ -43,13 +58,21 @@ export async function proxy(request: NextRequest) {
     isAuthPage ||
     isAuthFlowPage ||
     pathname.startsWith('/_next') ||
-    pathname.startsWith('/api/webhooks') ||
+    isAnonymousApi(pathname) ||
     pathname.startsWith('/images/') ||
     isStaticAsset ||
     pathname === '/favicon.ico'
 
-  // Redirect unauthenticated users to login
+  // Logged-out API calls get JSON, not an HTML redirect to /login.
   if (!user && !isPublicPath) {
+    if (pathname.startsWith('/api/')) {
+      const denied = NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+      supabaseResponse.cookies.getAll().forEach((cookie) => {
+        denied.cookies.set(cookie.name, cookie.value)
+      })
+      return denied
+    }
+
     const loginUrl = request.nextUrl.clone()
     loginUrl.pathname = '/login'
     loginUrl.searchParams.set('next', pathname)
